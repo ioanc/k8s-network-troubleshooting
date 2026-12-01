@@ -1,0 +1,84 @@
+#
+# DaemonSet to capure network trace, using tcpdump, on all K8S/AKS cluster nodes and write files to local node disk
+# The DaemonSet will work, only if tcpdump is present on the node. It was tested on AKS nodes.
+# tcp filters: https://www.howtouselinux.com/post/tcpdump-capture-packets-with-tcp-flags 
+# tcp flags: https://danielmiessler.com/blog/tcpdump
+#   packets with SYN: tcp[13] & 2!=0
+#   packets with RST: tcp[13] & 4!=0
+#   packets with FIN: tcp[13] & 1!=0
+# tcpdump will record specific packets related to IP of LoadBalancer or Pods, based on filters
+# As soon as the DaemonSet will start, the postStart hook will delete all /*pcap files!
+# tcpdump will create a file every 5 minutes and rotate them after 60 minutes; 
+# This approach will ensure we will keep history for 55 minutes, without filling up node disk
+# User need to delete the DaemonSet, at maximum 55 minutes after the issue was observed, to stop the tcpdump
+# Use "tar -vczf tcpdump-$HOSTNAME.tgz /*.pcap" in a debug node pod to compress all *.pcap files
+# Copy the file tcpdump-$HOSTNAME.tgz from the node and make it available to be analyzed
+
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  labels:
+    app: tcpdump
+  name: tcpdump
+  namespace: kube-system
+spec:
+  selector:
+    matchLabels:
+      app: tcpdump
+  template:
+    metadata:
+      labels:
+        app: tcpdump
+    spec:
+      containers:
+      - image: mcr.microsoft.com/azurelinux/busybox:1.36
+        env:
+        - name: LB
+          value: "4.186.51.37"
+        - name: POD1
+          value: "10.244.1.139"
+        - name: POD2
+          value: "10.244.0.69"
+        - name: POD3 
+          value: "10.244.0.70"
+        # we capture in this example only SYN and SYN-ACK packets
+        command:
+        - sh
+        - -xc
+        - chroot /host tcpdump -Z root -e -ni any -s 128 -G 300 -w /$HOSTNAME-$LB-%M.pcap "(tcp[13] & 2!=0) and (host $LB or host $POD1)"
+        name: tcpdump
+        lifecycle:
+          postStart:
+            exec:
+              command:
+              - /bin/sh
+              - -xc
+              - rm -f /host/*pcap
+          preStop:
+            exec:
+              command:
+              - /bin/sh
+              - -xc
+              - sleep 10
+        volumeMounts:
+        - mountPath: /host
+          name: host-root
+          readOnly: false
+        resources:
+          limits:
+            cpu: 100m
+            memory: 512Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+        securityContext:
+          privileged: true
+      tolerations:
+      - operator: "Exists"
+      hostPID: true
+      hostNetwork: true
+      volumes:
+      - hostPath:
+          path: /
+          type: ""
+        name: host-root
