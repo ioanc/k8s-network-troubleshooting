@@ -11,11 +11,9 @@
 # tcpdump filter will record specific packet to and from SRV;
 # tcp filters: https://www.howtouselinux.com/post/tcpdump-capture-packets-with-tcp-flags 
 # tcp filters: https://danielmiessler.com/p/tcpdump/
-#   SYN: tcp[13] & 2!=0
-#   RST: tcp[13] == 4
-#   SYN, ACK: tcp[13] == 18
-#   FIN, ACK: tcp[13] == 17
-#   RST,ACK: tcp[13] == 20
+#   packets with SYN: tcp[13] & 2!=0
+#   packets with RST: tcp[13] & 4!=0
+#   packets with FIN: tcp[13] & 1!=0
 # tcpdump will create a file every 5 minutes and after 60 minutes overwrite the first one; 
 #    this approach will ensure we will keep history for 60min, without filling up node disk
 # We can use "tar -vczf tcpdump-$HOSTNAME.tgz *.pcap" in a debug node pod to archive and compress all *.pcap files.
@@ -41,7 +39,7 @@ spec:
         command:
         - sh
         - -xc
-        - chroot /host tcpdump -Z root -e -ni any -s 128 -G 300 -w /$HOSTNAME-%M.pcap 'tcp[13] == 18 or tcp[13] == 17 or (tcp[13] & 2!=0) or tcp[13] == 4 or tcp[13] == 20'
+        - chroot /host tcpdump -Z root -e -ni any -s 128 -G 300 -w /$HOSTNAME-%M.pcap '(tcp[13] & 2!=0 or tcp[13] & 4!=0 or tcp[13] & 1!=0)'
         name: tcpdump
         lifecycle:
           preStop:
