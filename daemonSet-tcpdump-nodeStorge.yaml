@@ -60,6 +60,8 @@ spec:
             memory: 128Mi
         securityContext:
           privileged: true
+      tolerations:
+      - operator: "Exists"
       hostPID: true
       hostNetwork: true
       volumes:
