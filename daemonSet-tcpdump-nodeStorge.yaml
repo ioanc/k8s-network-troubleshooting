@@ -1,4 +1,7 @@
+# This example and its results are provided "as is", without warranty of any kind. 
+# Test and validate it in your own environment before use.
 #
+
 # DaemonSet to capure network trace, using tcpdump, on all K8S/AKS cluster nodes and write files to local node disk
 # The DaemonSet will work, only if tcpdump is present on the node. It was tested on AKS nodes.
 # tcp filters: https://www.howtouselinux.com/post/tcpdump-capture-packets-with-tcp-flags 
