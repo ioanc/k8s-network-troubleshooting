@@ -18,9 +18,18 @@
 #   packets with FIN: tcp[13] & 1!=0
 # tcpdump will record specific packets related to IP of LoadBalancer or Pods, based on filters
 # As soon as the DaemonSet will start, the postStart hook will delete all /*pcap files!
+
+# -w /$HOSTNAME-$LB-%M.pcap
 # tcpdump will create a file every 5 minutes and rotate them after 60 minutes; 
 # This approach will ensure we will keep history for 55 minutes, without filling up node disk
-# User need to delete the DaemonSet, at maximum 55 minutes after the issue was observed, to stop the tcpdump
+# Delete the DaemonSet, at maximum 55 minutes after the issue was observed to not ovverride the captures
+
+# -w /$HOSTNAME-$LB-%I-%M.pcap
+# tcpdump will create a file every 5 minutes and rotate them after 12 hours;
+# This approach will ensure we will keep history for 11 hours and 55 minutes;
+# Test this approach, and monitor the disk usage to not fill up the node disk! 
+# Delete the DaemonSet, at maximum 11 hours and 55 minutes after the issue was observed to not ovverride the captures
+
 # Use "tar -vczf tcpdump-$HOSTNAME.tgz /*.pcap" in a debug node pod to compress all *.pcap files
 # Copy the file tcpdump-$HOSTNAME.tgz from the node and make it available to be analyzed
 
