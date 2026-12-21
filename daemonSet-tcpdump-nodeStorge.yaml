@@ -1,5 +1,12 @@
-# This example and its results are provided "as is", without warranty of any kind. 
-# Test and validate it in your own environment before use.
+# DISCLAIMER
+#
+# WARNING: This DaemonSet runs tcpdump privileged, with host PID/network access and a writable mount of each node's root filesystem.
+# On every pod start, its postStart hook deletes files matching /host/*pcap from that node's root directory.
+# It requires tcpdump on each node and captures TCP packets with SYN set involving LB or POD1; POD2 and POD3 are currently unused.
+# Capture files are written to each node's root directory. Deleting the DaemonSet stops capture but does not remove those files.
+# Review the filter, host-file cleanup, and security impact before use.
+# This example and its results are provided "as is", without warranty of any kind.
+# Test and validate the DaemonSet in your own environment before use
 #
 
 # DaemonSet to capure network trace, using tcpdump, on all K8S/AKS cluster nodes and write files to local node disk
